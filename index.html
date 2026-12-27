@@ -101,7 +101,7 @@ const pick=(o,l)=>o[l]||o.e||o.j||Object.values(o)[0]||'';
 const sname=(s,l)=>pick(names(M.sets[s][1]),l);
 const eng=r=>{const d=typeof r[8]=='number'&&r[8]?M.dex[r[8]]:'';return d?names(d).e||'':''};
 const code=r=>{const s=M.sets[r[0]];if(/-P$/i.test(s[0]))return(r[1]||'no number')+(r[1]?'/'+s[0]:'');return(r[1]||'no number')+(!/promo/i.test(s[1])&&s[4]&&/^\d/.test(r[1])?'/'+String(s[4]).padStart(r[1].length,'0'):'')};
-const cid=r=>(M.sets[r[0]][0]+'-'+(r[1]||r[2].slice(0,30))+(M.sets[r[0]][9]||''));
+const cid=r=>(M.sets[r[0]][0]+'-'+(r[1]||r[2].slice(0,30))+(M.sets[r[0]][9]||'')+(r.u||''));
 let qt='';const L0=r=>{const o=names(r[2]);if(!lang&&qt){const a=Object.keys(o).find(l=>norm(o[l]).includes(qt));if(a)return a}return lang&&o[lang]?lang:o.e?'e':Object.keys(o)[0]};
 const pic=(r,l,q)=>{const s=M.sets[r[0]];return s[2]&&r[1]?`https://assets.tcgdex.net/${LN[l][2]}/${encodeURIComponent(s[2])}/${encodeURIComponent(s[0])}/${encodeURIComponent(r[1])}/${q}.webp`:''};
 const tcg=(l,p,q)=>`https://assets.tcgdex.net/${l}/${p.split('/').map(encodeURIComponent).join('/')}/${q}.webp`;
@@ -196,7 +196,7 @@ const midOf=d=>{const t={...rates,...d.rates},f=q=>q.map(p=>p.currency=='MYR'?p.
 let fx;const FX=()=>fx||=(async()=>{const c=ls('cf-fx');if(c&&Date.now()-c.ts<864e5){rates={...rates,...c.r};return}const r={};await Promise.all(['USD','EUR'].map(async q=>{const x=await(await fetch(`https://api.frankfurter.dev/v1/latest?base=${q}&symbols=MYR`)).json();r[q]=x.rates.MYR}));rates={...rates,...r};ls('cf-fx',{ts:Date.now(),r})})().catch(()=>{fx=null;if(!rates.USD||!rates.EUR)throw 0});
 // the card's own price, else the Japanese printing's, else the matching English card's (d.of says which)
 async function live(r,l){const s=M.sets[r[0]],id=s[0]+'-'+r[1],fr=FX();fr.catch(()=>{});let d;const asia='ktchn'.includes(l),W=[];
- if(l!='k')W.push([l,id,asia?'j':'']);if(asia&&r.L.includes('j'))W.push(['j',id,'j']);if('fdsip'.includes(l)&&r.L.includes('e'))W.push(['e',id,'']);if(r[13]&&l!='e'){const x=r[13].split('/');W.push(['e',x[1]+'-'+x[2],'x'])}
+ if(l!='k'&&!s[9])W.push([l,id,asia?'j':'']);if(asia&&!s[9]&&r.L.includes('j'))W.push(['j',id,'j']);if('fdsip'.includes(l)&&r.L.includes('e'))W.push(['e',id,'']);if(r[13]&&l!='e'){const x=r[13].split('/');W.push(['e',x[1]+'-'+x[2],'x'])}
  for(const[a,c,of]of W){d=await feed(a,c,r,of);if(d.prices.length)break}
  d||={prices:[],of:''};await fr;d.rates={USD:rates.USD,EUR:rates.EUR};return d}
 async function feed(l,id,r,of){const d={rates:{},prices:[],of};
@@ -261,7 +261,7 @@ async function load(st){try{
  const gj=async(u,p)=>{const r=await fetch(u);if(!r.ok)throw 0;if(!p||!r.body)return r.json();const rd=r.body.getReader(),a=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;a.push(value);n+=value.length;$('cnt').textContent=`Loading cards, ${(n/1e6).toFixed(1)} MB…`}return JSON.parse(await new Blob(a).text())};
  const[a,b]=await Promise.all([gj('meta.json'),gj('cards.json',1)]);M=a[0];C=b;rates=ls('cf-r')||{};auto=ls('cf-auto')??true;
  M.sets.forEach((s,i)=>{s.a=s[0].toLowerCase();s.b=s[5].toLowerCase();setH[i]=norm(s[0]+' '+s[5]+' '+s[1].replace(/(^|\|)[a-z]+:/g,' '))});for(const d in M.dex)dexH[d]=norm(M.dex[d].replace(/(^|\|)[a-z]+:/g,'|'));
- C.forEach((r,i)=>{r.L='';for(const x of r[2].split('|'))r.L+=x.slice(0,x.indexOf(':'));hay[i]=norm(r[2].replace(/(^|\|)[a-z]+:/g,'|'));num[i]=nn(r[1]);byId.set(cid(r),i)});
+ C.forEach((r,i)=>{r.L='';for(const x of r[2].split('|'))r.L+=x.slice(0,x.indexOf(':'));hay[i]=norm(r[2].replace(/(^|\|)[a-z]+:/g,'|'));num[i]=nn(r[1]);if(byId.has(cid(r)))r.u='~'+r[2].slice(0,24);byId.set(cid(r),i)});
  $('cnt').textContent=`${M.cards.toLocaleString()} cards from ${M.sets.length} sets in 12 languages`;
  const O=Object.keys(LN),mx=Math.max(...Object.values(M.lang));
  $('langs').innerHTML=`<button data-l="" aria-pressed="true">All languages</button>`+O.map(l=>`<button data-l="${l}" aria-pressed="false">${LN[l][0]}</button>`).join('');
