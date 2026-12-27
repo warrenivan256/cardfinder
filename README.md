@@ -4,6 +4,7 @@ Search 57,864 Pokemon cards in 12 languages by name, number or set code.
 
 On your own address:
 - Card pictures and live raw prices (TCGplayer and Cardmarket) come from the TCGdex API, https://tcgdex.dev
+- If TCGdex has no picture in a language, the matching English card is shown and labelled.
 - Exchange rates come from https://frankfurter.dev
 - Each visitor's collection is saved in their own browser only.
 
