@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cardfinder</title>
+<meta name="claude:search" content="A Pokémon TCG card search and price checker. Type a card name in any of 12 languages, or a card number such as 125/197, to find the card, its set and its other language versions. Check current prices across marketplaces and keep a personal collection with quantities and values. Yellow header, white list, coloured card tiles.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16150f);--ink:light-dark(#17150c,#f7f3e3);--dim:light-dark(#5f5b4a,#b3ad97);--line:light-dark(#e4dfcc,#38352a);--soft:light-dark(#f7f4e8,#211f17);--y:#ffd92e;--k:#17150c;--blue:light-dark(#1c3fe0,#9db0ff);--btn:#1c3fe0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,"Hiragino Sans","Noto Sans JP","Noto Sans KR","Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h2{font-size:22px;line-height:1.2}button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+.w{max-width:960px;margin:auto;padding-inline:16px}[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.btn{min-height:44px;border:0;border-radius:10px;background:var(--btn);color:#fff;font-weight:600;padding:10px 18px}.btn.alt{background:var(--soft);color:var(--ink);border:1px solid var(--line)}.btn:disabled{opacity:.55;cursor:default}
+.dim{color:var(--dim)}.sm{font-size:14px}a{color:var(--blue)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--y);color:var(--k);position:relative;overflow:hidden}
+header .w{padding-block:22px 18px;position:relative}
+h1{font-size:clamp(32px,8vw,48px);line-height:1.02;font-weight:800;letter-spacing:-.03em}
+#cnt{margin-top:6px;font-weight:500;max-width:30ch}
+.fan{position:absolute;right:max(10px,calc(50% - 460px));top:14px;width:120px;height:110px}
+.fan i{position:absolute;left:36px;top:8px;width:58px;height:81px;border-radius:7px;border:4px solid #fff;box-shadow:0 3px 9px #0004;transform-origin:50% 120%}
+.fan i:nth-child(1){background:#1c3fe0;transform:rotate(-20deg)}.fan i:nth-child(2){background:#e0342b}.fan i:nth-child(3){background:#1f9d6b;transform:rotate(20deg)}
+.fan i::after{content:"";position:absolute;inset:7px 6px 34px;border-radius:3px;background:#fff6}
+#q{width:100%;height:56px;margin-top:18px;border:3px solid var(--k);border-radius:14px;background:#fff;color:#17150c;padding:0 16px;font-size:18px;font-weight:500}
+#q::placeholder{color:#6d6853}
+nav{display:flex;gap:6px;margin-top:12px}
+nav button{flex:1;min-height:44px;border:0;border-radius:10px;background:#0000;color:var(--k);font-weight:600}
+nav button[aria-selected=true]{background:var(--k);color:var(--y)}
+</style>
+<header><div class="w"><div class="fan" aria-hidden="true"><i></i><i></i><i></i></div>
+<h1>Cardfinder</h1><p id="cnt">Loading the card list…</p>
+<input id="q" type="search" autocomplete="off" enterkeyhint="search" aria-label="Search cards by name, number or set" placeholder="Name, 125/197, or set code">
+<nav role="tablist" aria-label="Sections"><button id="t-find" role="tab" aria-selected="true">Search</button><button id="t-sets" role="tab" aria-selected="false">Sets</button><button id="t-mine" role="tab" aria-selected="false">My cards</button></nav></div></header>
+<style>
+main{padding-block:14px 48px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:none}
+.chips button{flex:none;min-height:44px;padding:6px 14px;border-radius:22px;border:1px solid var(--line);background:var(--bg);font-weight:500}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:flex;gap:14px;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 0;align-items:center}
+.row>span:nth-child(2){flex:1}.row b{display:block;font-size:17px;line-height:1.25;font-weight:600;overflow-wrap:anywhere}.row small{display:block;font-size:14px;color:var(--dim);overflow-wrap:anywhere}
+.row .code{font-weight:600;color:var(--ink)}.row .val{font-weight:700;text-align:end;white-space:nowrap}
+.tile{flex:none;position:relative;width:54px;height:75px;border-radius:6px;border:3px solid var(--y);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px;line-height:1;overflow:hidden;text-align:center}
+.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tile.big{width:150px;height:209px;border-width:8px;border-radius:12px;font-size:34px}
+.more{display:block;margin:18px auto}
+.set{display:grid;grid-template-columns:86px 1fr auto;gap:12px}
+.none{padding:36px 0;text-align:center}
+#lcov{display:grid;gap:7px;margin:14px 0 26px}#lcov div{display:grid;grid-template-columns:120px 1fr 64px;gap:10px;align-items:center;font-size:15px}
+#lcov i{display:block;height:14px;border-radius:4px;background:var(--btn)}#lcov span:last-child{text-align:end;font-weight:600}
+.sum{background:var(--soft);border-radius:14px;padding:16px;margin:4px 0 8px;display:flex;flex-wrap:wrap;gap:8px 28px}.sum b{display:block;font-size:28px;line-height:1.1;font-weight:800}
+footer{border-top:1px solid var(--line);padding-block:20px 40px;font-size:14px;color:var(--dim)}footer p{max-width:68ch;margin-bottom:8px}
+</style>
+<main class="w">
+<section id="find"><div class="chips" id="langs" role="group" aria-label="Card language"></div><p class="sm dim" id="info" role="status"></p><div id="list"></div><button class="btn alt more" id="more" hidden>Show more</button></section>
+<section id="sets" hidden><h2>Cards by language</h2><div id="lcov"></div><h2 id="sh">Sets, newest first</h2><div id="slist"></div><button class="btn alt more" id="smore" hidden>Show more sets</button></section>
+<section id="mine" hidden><div id="msum"></div><div id="mlist"></div></section>
+</main>
+<footer><div class="w"><p id="src"></p><p>Unofficial fan tool, not affiliated with Nintendo or The Pokémon Company. A card listed here is an official release, but only an in-person check or grading can tell you whether the copy someone is selling is real.</p></div></footer>
+<style>
+dialog{border:0;padding:0;margin:auto;width:min(100%,640px);max-width:100%;max-height:94dvh;border-radius:18px;background:var(--bg);color:var(--ink);overflow-y:auto}
+dialog::backdrop{background:#000a}
+.dh{background:var(--y);color:var(--k);padding:16px;display:flex;gap:16px;align-items:flex-end;position:relative}
+.dh h2{font-size:26px;font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere}.dh .num{font-size:19px;font-weight:700;margin-top:6px}
+#x{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;border-radius:22px;background:var(--k);color:var(--y);font-size:22px;line-height:1}
+.db{padding:18px 16px 28px;display:grid;gap:24px}.db h3{font-size:19px;line-height:1.2;margin-bottom:10px}
+.f{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.f label{font-size:14px;font-weight:500;flex:1 1 110px}.f select,.f input{display:block;width:100%;height:46px;margin-top:4px;border:1px solid var(--dim);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px}
+.p{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:11px 0;border-bottom:1px solid var(--line)}.p b:nth-child(2){text-align:end;font-size:18px}.p small{color:var(--dim);font-size:14px}.p small:nth-child(4){text-align:end}
+.avg{background:var(--y);color:var(--k);border-radius:12px;padding:14px;margin-block:12px}.avg b{font-size:30px;line-height:1.1;font-weight:800;display:block}
+.links{display:flex;flex-wrap:wrap;gap:8px}.links a{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:10px;text-decoration:none;font-weight:500}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0;font-size:15px}dt{color:var(--dim)}dd{margin:0;overflow-wrap:anywhere}
+.msg{margin-top:10px}.tog{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}.phl{display:inline-flex;align-items:center;cursor:pointer}.phl:focus-within{outline:3px solid var(--blue)}.phl input{position:absolute;opacity:0;width:1px;height:1px}.tog input{width:22px;height:22px;accent-color:var(--btn)}a.btn{text-decoration:none;display:inline-flex;align-items:center}
+#gp div{display:grid;grid-template-columns:130px 1fr 96px;gap:10px;align-items:center;min-height:36px;font-size:15px}#gp i{display:block;height:16px;border-radius:4px;background:var(--btn)}#gp b{text-align:end}.up{color:light-dark(#0d7a43,#5fd69a)}.dn{color:light-dark(#c02a1c,#ff9a8c)}
+@media(max-width:420px){.tile.big{width:104px;height:145px;font-size:26px;border-width:6px}.dh h2{font-size:22px}}
+</style>
+<dialog id="dlg" aria-labelledby="dn"></dialog>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const LN={e:['English','EN','en'],j:['日本語','Japanese','ja'],k:['한국어','Korean','ko'],t:['繁體中文','Traditional Chinese','zh-tw'],c:['简体中文','Simplified Chinese','zh-cn'],h:['ไทย','Thai','th'],n:['Indonesia','Indonesian','id'],f:['Français','French','fr'],d:['Deutsch','German','de'],s:['Español','Spanish','es'],i:['Italiano','Italian','it'],p:['Português','Portuguese','pt']};
+LN.e[1]='English';
+const TC=['#2c8a4b','#d2411e','#1b74c5','#a87a00','#8a3fa8','#a3502a','#3b3a4d','#6b6a1c','#75705f','#5d7280','#c2447f'],CC=['','#1c3fe0','#6a6656'];
+const hosted=!!window.claude?.use;
+let M,C=[],hay=[],num=[],setH=[],dexH={},lang='',res=[],shown=0,ss=0,setF=-1,tab='find',mine={},store=null,sample=null,assets=null,cur=null,rates={},auto=true,upd=0;
+const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch{return null}};
+const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').normalize('NFC').toLowerCase();
+const nn=s=>String(s).replace(/^0+(?=.)/,'').toLowerCase();
+const names=p=>{const o={};for(const x of p.split('|')){const i=x.indexOf(':');for(const l of x.slice(0,i))o[l]=x.slice(i+1)}return o};
+const pick=(o,l)=>o[l]||o.e||o.j||Object.values(o)[0]||'';
+const sname=(s,l)=>pick(names(M.sets[s][1]),l);
+const eng=r=>{const d=typeof r[8]=='number'&&r[8]?M.dex[r[8]]:'';return d?names(d).e||'':''};
+const code=r=>{const s=M.sets[r[0]];if(/-P$/i.test(s[0]))return(r[1]||'no number')+(r[1]?'/'+s[0]:'');return(r[1]||'no number')+(!/promo/i.test(s[1])&&s[4]&&/^\d/.test(r[1])?'/'+String(s[4]).padStart(r[1].length,'0'):'')};
+const cid=r=>(M.sets[r[0]][0]+'-'+(r[1]||r[2].slice(0,30))+(M.sets[r[0]][9]||''));
+let qt='';const L0=r=>{const o=names(r[2]);if(!lang&&qt){const a=Object.keys(o).find(l=>norm(o[l]).includes(qt));if(a)return a}return lang&&o[lang]?lang:o.e?'e':Object.keys(o)[0]};
+const pic=(r,l,q)=>{const s=M.sets[r[0]];return s[2]&&r[1]?`https://assets.tcgdex.net/${LN[l][2]}/${encodeURIComponent(s[2])}/${encodeURIComponent(s[0])}/${encodeURIComponent(r[1])}/${q}.webp`:''};
+// own photo first; TCGdex pictures only load when the site runs on its own address
+const img=(r,l,q)=>{const m=mine[cid(r)+'|'+l],u=pic(r,l,q),e=l!='e'&&r.L.includes('e')?pic(r,'e',q):'';if(m?.ph&&/^[\w-]+$/.test(m.ph))return `<img loading="lazy" alt="" src="/_blob/${m.ph}">`;return hosted||!u?'':`<img loading="lazy" alt="" src="${u}" data-alt="${e}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}else this.remove()">`};
+const tile=(r,l,b)=>`<span class="tile${b?' big':''}" style="background:${r[3]?CC[r[3]]:TC[r[4]]||'#75705f'}" aria-hidden="true">${esc(r[1]||'?')}${img(r,l,b?'high':'low')}</span>`;
+const rowH=(i,right='')=>{const r=C[i],l=L0(r),o=names(r[2]),e=eng(r),n=o[l],s=M.sets[r[0]],k=Object.keys(o).length;
+ return `<button class="row" data-i="${i}">${tile(r,l)}<span><b>${esc(n)}${l!='e'&&e&&!norm(n).includes(norm(e))?` <span class="dim">(${esc(e)})</span>`:''}</b><small><span class="code">${esc(code(r))}</span> · ${esc(s[5]||s[0])} · ${esc(sname(r[0],l))}</small><small>${esc(LN[l][1])}${k>1?` + ${k-1} more language${k>2?'s':''}`:''}${r[6]>=0?' · '+esc(M.rar[r[6]]):''}</small></span>${right}</button>`};
+function find(q){
+ const T=norm(q).trim().split(/\s+/).filter(Boolean).map(t=>{let m;
+  if(m=t.match(/^#?([a-z]*\d+[a-z]*)\/([\w-]+)$/))return{k:'f',n:nn(m[1]),o:nn(m[2])};
+  const o={k:'w',t};if(/^#?[a-z]{0,4}\d+[a-z]?$/.test(t))o.n=nn(t.replace('#',''));
+  if(m=t.match(/^([a-z][a-z0-9.+-]*?|\d+[a-z]+)-0*(\d+[a-z]?)$/)||t.match(/^([a-z]{2,4})0*(\d+)$/)){o.sc=m[1];o.sn=m[2]}return o});
+ const out=[];
+ for(let i=0;i<C.length;i++){const r=C[i];if(setF>=0&&r[0]!==setF)continue;if(lang&&!r.L.includes(lang))continue;
+  let sc=0,ok=1;const s=M.sets[r[0]],id=s.a,ab=s.b;
+  for(const t of T){
+   if(t.k=='f'){if(num[i]===t.n&&(String(s[4])===t.o||id===t.o||ab===t.o||nn(id.replace('-',''))===t.o.replace('-',''))){sc+=60}else{ok=0;break}continue}
+   let g=0;if(t.n&&num[i]===t.n)g=30;if(t.sc&&num[i]===t.sn&&(id===t.sc||ab===t.sc))g=60;if(id===t.t||ab===t.t)g=Math.max(g,40);
+   if(!g){const h=hay[i],p=h.indexOf(t.t);if(p>=0)g=p===0||h[p-1]==='|'?14:h[p-1]===' '?10:5;else if(dexH[r[8]]?.includes(t.t))g=9;else if(setH[r[0]].includes(t.t))g=3}
+   if(!g){ok=0;break}sc+=g}
+  if(ok)out.push([sc,i])}
+ if(T.length)out.sort((a,b)=>b[0]-a[0]||a[1]-b[1]);return out.map(x=>x[1])}
+function draw(add){if(!add){const q=$('q').value;res=find(q);qt=norm(q).split(/\s+/).find(t=>t.length>1&&!/\d/.test(t))||'';shown=0;$('list').textContent='';
+  $('info').innerHTML=(setF>=0?`<b>${esc(sname(setF,lang||'e'))}</b> <button class="btn alt" id="clr">Clear set</button> `:'')+(q.trim()||setF>=0||lang?`${res.length.toLocaleString()} card${res.length==1?'':'s'}`:'Newest releases first')}
+ const n=res.slice(shown,shown+40);$('list').insertAdjacentHTML('beforeend',n.map(i=>rowH(i)).join(''));shown+=n.length;$('more').hidden=shown>=res.length;
+ if(!res.length)$('list').innerHTML='<p class="none">No card matches that. Try only the number, such as 125/197, or fewer words.</p>'}
+function sets(add){if(!add){ss=0;$('slist').textContent=''}const q=norm($('q').value).trim(),A=M.sets.map((s,i)=>i).filter(i=>(!q||setH[i].includes(q))&&(!lang||M.sets[i][7].includes(lang)));
+ const n=A.slice(ss,ss+60);ss+=n.length;$('slist').insertAdjacentHTML('beforeend',n.map(i=>{const s=M.sets[i];return `<button class="row set" data-s="${i}"><b>${esc(s[5]||s[0])}</b><span><b>${esc(sname(i,lang||'e'))}</b><small>${esc(s[3]||'Date unknown')}</small></span><small>${s[6]} cards</small></button>`}).join(''));
+ $('smore').hidden=ss>=A.length;$('sh').textContent=q?`${A.length} sets match`:'Sets, newest first'}
+const rm=v=>'RM'+Number(v).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
+const money=(v,c)=>c=='MYR'?rm(v):c+' '+Number(v).toLocaleString('en',{maximumFractionDigits:c=='JPY'||c=='KRW'?0:2});
+function mineDraw(){const K=Object.keys(mine).filter(k=>mine[k]?.qty>0);let v=0,paid=0,q=0,un=0;
+ for(const k of K){const m=mine[k];q+=m.qty;paid+=(+m.paid||0)*m.qty;m.rm?v+=m.rm*m.qty:un++}
+ $('msum').innerHTML=K.length?`<div class="sum"><p><b>${q}</b>cards</p><p><b>${rm(v)}</b>last checked value</p>${paid?`<p><b>${rm(paid)}</b>paid</p>`:''}</div><p class="f"><button class="btn" id="ua">${upd?'Stop updating':'Update all prices'}</button></p><p class="sm dim msg" role="status">${esc(msg)}</p>${un?`<p class="sm dim">${un} not priced yet. Open a card and check its price to add it to the total.</p>`:''}`:'<p class="none">No cards yet. Find a card, open it and press Add to my cards.</p>';
+ $('mlist').innerHTML=K.map(k=>{const m=mine[k],i=byId.get(m.id);if(i==null)return'';const sv=lang;lang=m.lang;const h=rowH(i,`<span class="val">${m.qty} × ${m.rm?rm(m.rm):'–'}${chg(m)}<small>${esc(m.cond||'')}</small>${m.ts?`<small>${esc(ago(m.ts))}</small>`:''}</span>`).replace('data-i=',`data-l="${esc(m.lang)}" data-i=`);lang=sv;return h}).join('')}
+const byId=new Map(),ago=t=>{const h=(Date.now()-t)/36e5;return h<1?'just now':h<24?Math.floor(h)+' h ago':Math.floor(h/24)+' d ago'},chg=m=>{if(!m.prev||!m.rm||m.prev==m.rm)return'';const p=(m.rm/m.prev-1)*100;return `<small class="${p>0?'up':'dn'}">${p>0?'Up':'Down'} ${Math.abs(p).toFixed(1)}%</small>`};
+function save(k){const m=mine[k];if(store){const d=store.doc(k.replace(/[^A-Za-z0-9_-]/g,c=>'_'+c.charCodeAt(0).toString(36)));return m?d.set({...m,key:k}):d.delete()}ls('cf-mine',mine);return Promise.resolve()}
+const GR={'Not graded':['Raw, near mint','Raw, played'],PSA:['PSA 10','PSA 9','PSA 8'],CGC:['CGC Pristine 10','CGC Gem Mint 10','CGC 9.5','CGC 9'],TAG:['TAG Pristine 10','TAG Gem Mint 10','TAG 9'],BGS:['BGS 10','BGS 9.5']},RAW=Object.values(GR).flat(),OLD={'CGC 10':'CGC Gem Mint 10'};
+const CERT={PSA:n=>'https://www.psacard.com/cert/'+n,CGC:n=>'https://www.cgccards.com/certlookup/'+n+'/',TAG:()=>'https://taggrading.com/pages/tagd'};
+function open(i,l,stay){const r=C[i],o=names(r[2]);l=l&&o[l]?l:L0(r);cur=stay?{i,l,g:cur.g}:{i,l};const s=M.sets[r[0]],e=eng(r),g=(cur.g||=OLD[mine[cid(r)+'|'+l]?.cond]||mine[cid(r)+'|'+l]?.cond||RAW[0]),k=cid(r)+'|'+l,m=mine[k];
+ $('dlg').innerHTML=`<div class="dh">${tile(r,l,1)}<div><h2 id="dn">${esc(o[l])}</h2>${l!='e'&&(o.e||e)?`<p>${esc(o.e||e)}</p>`:''}<p class="num">${esc(code(r))}</p><p>${esc(s[5]||s[0])} · ${esc(sname(r[0],l))}</p></div><button id="x" aria-label="Close">×</button></div><div class="db">
+ <section><h3>Card picture</h3><div class="links">${pic(r,l,'high')?`<a href="${pic(r,l,'high')}" target="_blank" rel="noopener">See picture</a>`:''}<a href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent('pokemon card '+o[l]+' '+code(r)+' '+(s[5]||s[0])+(l=='e'?'':' '+LN[l][1]))}" target="_blank" rel="noopener">Google Images</a></div></section>
+ <section><h3>Price</h3><div class="f"><label>Language<select id="pl">${Object.keys(o).map(a=>`<option value="${a}"${a==l?' selected':''}>${esc(LN[a][1])}</option>`).join('')}</select></label><label>Condition<select id="pg">${Object.keys(GR).map(q=>`<optgroup label="${q}">${GR[q].map(x=>`<option${x==g?' selected':''}>${x}</option>`).join('')}</optgroup>`).join('')}</select></label><button class="btn" id="chk">Check prices now</button></div>${hosted?`<label class="tog"><input type="checkbox" id="auto"${auto?' checked':''}> Check automatically when I open a card</label>`:''}<div id="pr" class="msg" role="status"></div></section>
+ ${hosted?`<section><h3>PSA, CGC and TAG compared</h3><button class="btn alt" id="cmp">Compare graded prices</button><div id="gp" class="msg" role="status"></div></section>`:''}
+ <section><h3>Open this card on</h3><div class="links" id="lk"></div></section>
+ <section><h3>Check a slab's certificate</h3><div class="f"><label>Grader<select id="cg"><option>PSA</option><option>CGC</option><option>TAG</option></select></label><label>Certificate number<input id="cn" type="text" autocomplete="off" maxlength="16" placeholder="On the label"></label><a class="btn" id="cl" target="_blank" rel="noopener" href="https://www.psacard.com/cert">Look up</a></div><p class="msg sm dim" id="ch">Opens the grader's own site. Compare the card, grade and photos there with the slab.</p></section>
+ <section><h3>My cards</h3><div class="f"><label>Quantity<input id="qt" type="number" inputmode="numeric" min="0" max="9999" value="${m?.qty??1}"></label><label>Paid each (RM)<input id="pd" type="number" inputmode="decimal" min="0" step="0.01" value="${m?.paid??''}"></label><button class="btn" id="add">${m?'Update':'Add to my cards'}</button>${m?'<button class="btn alt" id="del">Remove</button>':''}</div>${m&&assets?`<p class="msg"><label class="btn alt phl">${m.ph?'Change my photo':'Add my own photo'}<input id="ph" type="file" accept="image/*"></label></p>`:''}<p class="msg sm dim" id="am" role="status"></p></section>
+ <section><h3>Details</h3><dl>${[['Set code',s[0]],['Released',s[3]],['Rarity',M.rar[r[6]]],['HP',r[5]||''],['Type',r[3]?['','Trainer','Energy'][r[3]]:M.typ[r[4]]],['Artist',M.ill[r[7]]],['Versions',M.vari[r[11]]],...Object.keys(o).map(a=>[LN[a][1],o[a]])].filter(x=>x[1]).map(x=>`<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl></section>
+ ${e?`<button class="btn alt" id="same">All ${esc(e)} cards</button>`:''}</div>`;
+ links();const c=ls('cf-p:'+k+'|'+g);if(c)prices(c);if(!$('dlg').open)$('dlg').showModal();if(stay)$('am').scrollIntoView({block:'center'});else $('dlg').scrollTop=0;const gc=ls('cf-g:'+k);if(gc)graded(gc);
+ if(!hosted)check();else if(auto&&!stay&&(!c||Date.now()-(c.ts||0)>432e5)){const me=cur;$('pr').insertAdjacentHTML('afterbegin','<p class="sm dim">Checking for a newer price…</p>');setTimeout(()=>{if(cur===me&&$('dlg').open&&!upd)check()},1500)}}
+function links(){const{i,l}=cur,r=C[i],o=names(r[2]),s=M.sets[r[0]],e=o.e||eng(r),n=o[l],gr=cur.g.startsWith('Raw')?'':' '+cur.g,E=encodeURIComponent,w=['e','f','d','s','i','p'].includes(l),q=`${e||n} ${code(r)}${w?'':' '+(s[0])}${gr}`,lq=l=='e'?'':' '+LN[l][1];
+ const A=[];if(r[9]&&(w||l=='j'))A.push(['TCGplayer','https://www.tcgplayer.com/product/'+(+r[9])]);else A.push(['TCGplayer','https://www.tcgplayer.com/search/all/product?q='+E(q)]);
+ A.push(['Cardmarket','https://www.cardmarket.com/en/Pokemon/Products/Search?searchString='+E(e||n)],['eBay sold','https://www.ebay.com/sch/i.html?LH_Sold=1&LH_Complete=1&_nkw='+E('pokemon '+q+lq)],['PriceCharting','https://www.pricecharting.com/search-products?type=prices&q='+E('pokemon '+(e||n)+' '+(r[1]||'')+lq)],['Carousell MY','https://www.carousell.com.my/search/'+E('pokemon '+q+lq)],['Shopee MY','https://shopee.com.my/search?keyword='+E('pokemon '+q+lq)]);
+ if(l=='j'){const jq=E(n+' '+code(r));A.push(['Yuyu-tei','https://yuyu-tei.jp/sell/poc/s/search?search_word='+E(n)],['Card Rush','https://www.cardrush-pokemon.jp/product-list?keyword='+E(n)],['Mercari Japan','https://jp.mercari.com/search?keyword='+jq])}
+ if(l=='k')A.push(['Naver Shopping','https://search.shopping.naver.com/search/all?query='+E('포켓몬카드 '+n+' '+code(r))]);
+ $('lk').innerHTML=A.map(a=>`<a href="${esc(a[1])}" target="_blank" rel="noopener">${a[0]}</a>`).join('')}
+const inRM=(v,c)=>c=='MYR'?v:rates[c]?v*rates[c]:0;
+function prices(d){if(d.rates)rates={...d.rates,...rates};const P=d.prices.filter(p=>p.price>0),V=P.filter(p=>!p.ask).map(p=>inRM(p.price,p.currency)).filter(Boolean).sort((a,b)=>a-b),V2=V.length?V:P.map(p=>inRM(p.price,p.currency)).filter(Boolean).sort((a,b)=>a-b),mid=V2.length?(V2[(V2.length-1)>>1]+V2[V2.length>>1])/2:0;d.mid=mid;
+ $('pr').innerHTML=P.length?`${mid?`<div class="avg"><b>${rm(mid)}</b>middle of ${V2.length} price${V2.length>1?'s':''}, ${esc(cur.g)}</div>`:''}${P.map(p=>{const v=inRM(p.price,p.currency),u=/^https:\/\//.test(p.url||'')?p.url:'';return `<div class="p"><b>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(p.site)}</a>`:esc(p.site)}</b><b>${p.currency!='MYR'&&v?'≈ '+rm(v):esc(money(p.price,p.currency))}</b><small>${esc([p.kind,p.date].filter(Boolean).join(', '))}</small><small>${p.currency!='MYR'&&v?esc(money(p.price,p.currency)):''}</small></div>`}).join('')}<p class="sm dim msg">Checked ${esc(d.at)}. ${d.web?'Found by web search, so open the link before you buy or sell.':'Live feed from TCGplayer and Cardmarket.'}</p>`:`<p>No price found for this version. Try the shop links below${cur.g!=RAW[0]?', or check the raw card':''}.</p>`}
+const now=()=>new Date().toLocaleString('en-MY',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});
+const ERR={grade:'The live feed only covers raw, near mint cards. Use the shop links below for this condition.',not_granted:'Price search needs your permission. Press Check prices now and allow it.',rate_limited:'You have reached your Claude limit for now. Try again later, or use the shop links below.',none:'Price search is not available in this view. Sign in to Claude, or use the shop links below.',noweb:'Web search is turned off for this view, so prices cannot be checked. Use the shop links below.'};
+const about=(r,l)=>{const o=names(r[2]),s=M.sets[r[0]];return `Card: ${o[l]}${eng(r)?' ('+eng(r)+')':''}
+Number: ${code(r)}
+Set: ${sname(r[0],l)} (${s[0]}${s[5]?', '+s[5]:''}${s[3]?', released '+s[3]:''})
+Language of the printed card: ${LN[l][1]}`};
+async function ask(t){sample||=await window.claude.use('sample');if(!sample)throw{code:'none'};if(!(await sample.limits()).webSearch)throw{code:'noweb'};return sample.json(t,{webSearch:true,cache:false})}
+const cleanP=a=>(Array.isArray(a)?a:[]).slice(0,30).map(p=>({g:String(p?.grade||'').slice(0,30),site:String(p?.site||'Site').slice(0,40),price:+p?.price||0,currency:/^[A-Z]{3}$/.test(p?.currency)?p.currency:'USD',kind:String(p?.kind||'').slice(0,20),date:String(p?.date||'').slice(0,10),url:String(p?.url||''),ask:/listing/i.test(p?.kind)}));
+const cleanR=o=>{const x={};for(const k in o||{})if(/^[A-Z]{3}$/.test(k)&&+o[k]>0)x[k]=+o[k];return x};
+const midOf=d=>{const t={...rates,...d.rates},f=q=>q.map(p=>p.currency=='MYR'?p.price:t[p.currency]?p.price*t[p.currency]:0).filter(Boolean).sort((a,b)=>a-b);const P=d.prices.filter(p=>p.price>0);let v=f(P.filter(p=>!p.ask));if(!v.length)v=f(P);return v.length?(v[(v.length-1)>>1]+v[v.length>>1])/2:0};
+async function price(r,l,g){const s=M.sets[r[0]];let d;if(hosted){
+   const j=await ask(`Search the web for the current market price of this exact Pokémon TCG card.
+${about(r,l)}
+Condition: ${g}
+Look at as many marketplaces and price guides as you can (for example TCGplayer, Cardmarket, eBay sold, PriceCharting, Yuyu-tei, Card Rush, SNKRDUNK, Carousell, Shopee${/^Raw/.test(g)?'':', Goldin, Fanatics Collect'}). Only include a price you actually saw in the results for this number, this language and this condition. A Pristine 10 and a Gem Mint 10 are different grades, and so are different grading companies. Never guess and never fill a gap with another version. Leave a site out if you found no price.
+Also find today's exchange rates into Malaysian ringgit for each currency used.
+Reply with JSON only: {"prices":[{"site":"","price":0,"currency":"USD","kind":"market|sold|listing|shop price","date":"YYYY-MM-DD or empty","url":"https://..."}],"rates":{"USD":0,"EUR":0,"JPY":0}}`);
+   d={web:1,rates:cleanR(j?.rates),prices:cleanP(j?.prices)}}
+  else{if(g!=RAW[0])throw{code:'grade'};d={rates:{},prices:[]};
+   const x=await fetch(`https://api.tcgdex.net/v2/${LN[l][2]}/cards/${encodeURIComponent(s[0]+'-'+r[1])}`),j=x.ok?await x.json():null,t=j?.pricing?.tcgplayer,m=j?.pricing?.cardmarket;
+   if(t)for(const v in t)if(t[v]&&typeof t[v]=='object'){const p=t[v].marketPrice||t[v].midPrice;if(p)d.prices.push({site:'TCGplayer, '+v.replace(/-/g,' '),price:p,currency:'USD',kind:'market',date:String(t.updated||'').slice(0,10),url:r[9]?'https://www.tcgplayer.com/product/'+r[9]:''})}
+   if(m){for(const[k,n]of[['trend','trend'],['avg7','7-day average'],['low','lowest listing']])if(m[k])d.prices.push({site:'Cardmarket',price:m[k],currency:'EUR',kind:n,date:String(m.updated||'').slice(0,10),url:'',ask:k=='low'})}
+   for(const q of['USD','EUR'])if(!rates[q])try{const x=await(await fetch(`https://api.frankfurter.dev/v1/latest?base=${q}&symbols=MYR`)).json();d.rates[q]=x.rates.MYR}catch{}}
+  d.at=now();d.ts=Date.now();rates={...rates,...d.rates};d.mid=midOf(d);const k=cid(r)+'|'+l;ls('cf-p:'+k+'|'+g,d);ls('cf-r',rates);
+  const o=mine[k];if(o&&d.mid&&(OLD[o.cond]||o.cond)==g)await priced(k,d.mid);return d}
+async function priced(k,v){const o=mine[k];v=Math.round(v*100)/100;mine[k]={...o,cond:OLD[o.cond]||o.cond,prev:o.rm||0,rm:v,at:now(),ts:Date.now(),h:[...(o.h||[]),[new Date().toLocaleDateString('en-CA'),v]].slice(-60)};await save(k);if(tab=='mine')mineDraw()}
+async function check(){const c=cur,b=$('chk');b.disabled=true;const had=$('pr').querySelector('.avg,.p');if(!had)$('pr').textContent=hosted?'Searching marketplaces. This can take up to a minute…':'Getting live prices…';
+ try{const d=await price(C[c.i],c.l,c.g);if(cur===c)prices(d)}catch(e){if(cur===c)$('pr').textContent=ERR[e?.code]||'The price check did not finish. Try again, or use the shop links below.'}
+ finally{if(cur===c&&$('chk'))$('chk').disabled=false}}
+function graded(d){const A=d.g.filter(x=>x.rm>0),mx=Math.max(1,...A.map(x=>x.rm));$('gp').innerHTML=A.length?A.map(x=>`<div><span>${esc(x.g)}</span><span><i style="width:${Math.max(2,x.rm/mx*100)}%"></i></span><b>${rm(x.rm)}</b></div>`).join('')+`<p class="sm dim">Approximate, checked ${esc(d.at)}. A grade with no bar had no price found. Based on ${d.g.reduce((a,x)=>a+x.n,0)} prices. ${d.src.map(u=>`<a href="${esc(u[1])}" target="_blank" rel="noopener">${esc(u[0])}</a>`).join(', ')}</p>`:'<p>No graded sales found for this version.</p>'}
+async function compare(){const c=cur,r=C[c.i],l=c.l,b=$('cmp');b.disabled=true;$('gp').textContent='Searching graded sales. This can take up to a minute…';
+ try{const G=['Raw, near mint',...GR.PSA.slice(0,2),...GR.CGC.slice(0,3),...GR.TAG],j=await ask(`Search the web for recent prices of this exact Pokémon TCG card in each graded condition.
+${about(r,l)}
+Grades wanted: ${G.join('; ')}
+Prefer sold prices (eBay sold, PriceCharting, Goldin, Fanatics Collect and similar). Only include a price you actually saw for this number, this language, this grading company and this grade. A Pristine 10 and a Gem Mint 10 are different grades. Never estimate one grade from another. Leave a grade out if you found nothing.
+Also find today's exchange rates into Malaysian ringgit for each currency used.
+Reply with JSON only: {"prices":[{"grade":"one of the grades wanted, written exactly the same","site":"","price":0,"currency":"USD","kind":"sold|market|listing","date":"YYYY-MM-DD or empty","url":"https://..."}],"rates":{"USD":0}}`);
+  const P=cleanP(j?.prices).filter(p=>G.includes(p.g)&&p.price>0),R=cleanR(j?.rates);rates={...rates,...R};const seen={};for(const p of P)if(/^https:\/\//.test(p.url))seen[p.url]=p.site;
+  const d={at:now(),g:G.map(g=>{const q=P.filter(p=>p.g==g);return{g,n:q.length,rm:Math.round(midOf({prices:q,rates:R})*100)/100}}),src:Object.entries(seen).slice(0,8).map(x=>[x[1],x[0]])};ls('cf-g:'+cid(r)+'|'+l,d);ls('cf-r',rates);if(cur===c)graded(d)
+ }catch(e){if(cur===c)$('gp').textContent=ERR[e?.code]||'The comparison did not finish. Try again in a moment.'}finally{if(cur===c)b.disabled=false}}
+async function photo(f){const c=cur,r=C[c.i],k=cid(r)+'|'+c.l,o=mine[k];$('am').textContent='Saving photo…';try{const b=await createImageBitmap(f),z=Math.min(1,900/Math.max(b.width,b.height)),v=document.createElement('canvas');v.width=Math.round(b.width*z);v.height=Math.round(b.height*z);v.getContext('2d').drawImage(b,0,0,v.width,v.height);const blob=await new Promise(s=>v.toBlob(s,'image/jpeg',.85));
+ const a=await assets.upload(blob);mine[k]={...mine[k],ph:a.id};try{await save(k)}catch(e){mine[k]=o;assets.delete(a.id).catch(()=>{});throw e}if(o.ph)assets.delete(o.ph).catch(()=>{});if(cur===c){open(c.i,c.l,1);$('am').textContent='Photo saved.'}}catch{if(cur===c)$('am').textContent='The photo did not save. Try another photo, or try again in a moment.'}}
+async function updateAll(){if(upd){upd=0;return}upd=1;const K=Object.keys(mine).filter(k=>mine[k]?.qty>0&&byId.has(mine[k].id)).sort((a,b)=>(mine[a].ts||0)-(mine[b].ts||0));let n=0,miss=0,stop='';
+ for(const k of K){if(!upd){stop='Stopped.';break}msg=`Updating ${++n} of ${K.length}…`;mineDraw();const m=mine[k];try{const d=await price(C[byId.get(m.id)],m.lang,OLD[m.cond]||m.cond);if(!d.mid)miss++}catch(e){if(e?.code=='grade'){miss++;continue}stop=ERR[e?.code]||'One price check failed, so the update stopped. Try again.';break}}
+ upd=0;msg=stop||`Prices updated${miss?`. No price found for ${miss} card${miss>1?'s':''}`:''}.`;mineDraw()}
+let msg='';
+function go(t){tab=t;for(const x of['find','sets','mine']){$(x).hidden=x!=t;$('t-'+x).setAttribute('aria-selected',x==t)}if(t=='sets')sets();if(t=='mine')mineDraw();if(t=='find')draw()}
+let tm;$('q').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>{if(!M)return;if(tab=='mine')go('find');else tab=='sets'?sets():draw()},160)});
+$('q').addEventListener('keydown',e=>{if(e.key=='Enter')e.target.blur()});
+for(const t of['find','sets','mine'])$('t-'+t).onclick=()=>M&&go(t);
+$('more').onclick=()=>draw(1);$('smore').onclick=()=>sets(1);
+$('langs').onclick=e=>{const b=e.target.closest('button');if(!b||!M)return;lang=b.dataset.l;for(const x of $('langs').children)x.setAttribute('aria-pressed',x==b);draw()};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-i],[data-s],#clr,#ua');if(!b)return;if(b.id=='ua')updateAll();else if(b.id=='clr'){setF=-1;draw()}else if(b.dataset.s){setF=+b.dataset.s;$('q').value='';go('find');scrollTo(0,0)}else open(+b.dataset.i,b.dataset.l)});
+const cert=()=>{const g=$('cg').value,n=$('cn').value.replace(/[^A-Za-z0-9]/g,'');$('cl').href=n||g=='TAG'?CERT[g](n):g=='PSA'?'https://www.psacard.com/cert':'https://www.cgccards.com/certlookup'};
+$('dlg').addEventListener('input',e=>{if(e.target.id=='cn')cert()});
+$('dlg').addEventListener('change',e=>{if(e.target.id=='cg')cert();if(e.target.id=='ph'&&e.target.files[0])photo(e.target.files[0]);if(e.target.id=='auto'){auto=e.target.checked;ls('cf-auto',auto)}if(e.target.id=='pl'){const g=cur.g,i=cur.i;open(i,e.target.value);if(cur.g!=g){cur.g=g;$('pg').value=g;links()}}if(e.target.id=='pg'){cur.g=e.target.value;links();$('pr').textContent='';const r=C[cur.i],c=ls('cf-p:'+cid(r)+'|'+cur.l+'|'+cur.g);if(c)prices(c)}});
+$('dlg').addEventListener('click',async e=>{const id=e.target.id;if(id=='x'||e.target==$('dlg'))return $('dlg').close();if(id=='chk')return check();if(id=='cmp')return compare();if(id=='cl'&&$('cg').value=='TAG'&&$('cn').value.trim()){try{await navigator.clipboard.writeText($('cn').value.trim());$('ch').textContent='Number copied. Paste it into the search box on the TAG site.'}catch{}return}
+ if(id=='same'){const n=eng(C[cur.i]);$('dlg').close();setF=-1;$('q').value=n;go('find');return scrollTo(0,0)}
+ if(id=='add'||id=='del'){const r=C[cur.i],k=cid(r)+'|'+cur.l,q=id=='del'?0:Math.max(0,Math.min(9999,Math.floor(+$('qt').value||0))),old=mine[k];
+  if(!ready){$('am').textContent='Your saved cards are still loading. Try again in a moment.';return}
+  const p=ls('cf-p:'+k+'|'+cur.g);if(q)mine[k]={id:cid(r),lang:cur.l,qty:q,paid:Math.max(0,+$('pd').value||0),cond:cur.g,...(old?.ph?{ph:old.ph}:{}),rm:p?.mid?Math.round(p.mid*100)/100:(old?.cond==cur.g?old?.rm||0:0),at:p?.at||'',ts:p?.ts||0,...(old?.cond==cur.g?{prev:old.prev||0,h:old.h||[]}:{prev:0,h:p?.mid?[[new Date().toLocaleDateString('en-CA'),Math.round(p.mid*100)/100]]:[]})};else delete mine[k];
+  $('am').textContent='Saving…';try{await save(k);if(!q&&old?.ph)assets?.delete(old.ph).catch(()=>{});if(q&&!old)open(cur.i,cur.l,1);$('am').textContent=q?'Saved to My cards.':'Removed from My cards.'}catch{old?mine[k]=old:delete mine[k];$('am').textContent='That did not save. Check your connection and try again.'}mineDraw()}});
+let ready=false;
+async function account(){if(hosted)window.claude.use('assets').then(a=>assets=a).catch(()=>{});if(!hosted){mine=ls('cf-mine')||{};ready=true;return}
+ const[db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]).catch(()=>[]);const id=user&&await user.id();
+ if(!db||!id){mine=ls('cf-mine')||{};ready=true;mineDraw();return}
+ store=db.collection('data/users/'+id);store.onSnapshot(s=>{mine={};for(const d of s.docs){const v=d.data();if(v?.key&&v.qty>0)mine[v.key]={...v}}if(!s.metadata?.fromCache)ready=true;if(tab=='mine')mineDraw()},()=>{$('msum').innerHTML='<p class="none">Your saved cards could not load. Reload the page to try again.</p>'})}
+async function load(st){try{
+ const gj=async(u,p)=>{const r=await fetch(u);if(!r.ok)throw 0;if(!p||!r.body)return r.json();const rd=r.body.getReader(),a=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;a.push(value);n+=value.length;$('cnt').textContent=`Loading cards, ${(n/1e6).toFixed(1)} MB…`}return JSON.parse(await new Blob(a).text())};
+ const[a,b]=await Promise.all([gj('meta.json'),gj('cards.json',1)]);M=a[0];C=b;rates=ls('cf-r')||{};auto=ls('cf-auto')??true;
+ M.sets.forEach((s,i)=>{s.a=s[0].toLowerCase();s.b=s[5].toLowerCase();setH[i]=norm(s[0]+' '+s[5]+' '+s[1].replace(/(^|\|)[a-z]+:/g,' '))});for(const d in M.dex)dexH[d]=norm(M.dex[d].replace(/(^|\|)[a-z]+:/g,'|'));
+ C.forEach((r,i)=>{r.L='';for(const x of r[2].split('|'))r.L+=x.slice(0,x.indexOf(':'));hay[i]=norm(r[2].replace(/(^|\|)[a-z]+:/g,'|'));num[i]=nn(r[1]);byId.set(cid(r),i)});
+ $('cnt').textContent=`${M.cards.toLocaleString()} cards from ${M.sets.length} sets in 12 languages`;
+ const O=Object.keys(LN),mx=Math.max(...Object.values(M.lang));
+ $('langs').innerHTML=`<button data-l="" aria-pressed="true">All languages</button>`+O.map(l=>`<button data-l="${l}" aria-pressed="false">${LN[l][0]}</button>`).join('');
+ $('lcov').innerHTML=O.sort((x,y)=>M.lang[y]-M.lang[x]).map(l=>`<div><span>${LN[l][1].replace('Traditional','Trad.').replace('Simplified','Simpl.')}</span><span><i style="width:${M.lang[l]/mx*100}%"></i></span><span>${M.lang[l].toLocaleString()}</span></div>`).join('');
+ $('src').textContent=`Card list built ${new Date(M.built+'T12:00').toLocaleDateString('en-MY',{day:'numeric',month:'long',year:'numeric'})} from two open databases, TCGdex and PTCG-database (both MIT licence). Simplified Chinese, Thai and Indonesian lists are incomplete, some older Japanese and promo cards are missing, and digital-only TCG Pocket cards are left out.`;
+ if(st){$('q').value=st.q||'';lang=st.lang||'';for(const x of $('langs').children)x.setAttribute('aria-pressed',x.dataset.l==lang);go(st.tab||'find')}else draw();account()
+ }catch(e){$('cnt').textContent='The card list did not load. Check your connection and reload the page.'}}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({q:$('q').value,lang,tab}));hot?.ready?hot.ready(load):load(hot?.data);
+}</script></body></html>
